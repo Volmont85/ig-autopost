@@ -164,13 +164,17 @@ def _guess_story_media_type(media_path):
 
 
 def _publish_entry(account, entry, base_url):
+    entry_type = entry["type"]
+    is_ai_generated = entry.get("is_ai_generated", False)
+    if "is_ai_generated" in entry and (entry_type != "reel" or not isinstance(is_ai_generated, bool)):
+        raise IGPublishError("is_ai_generated: указывается только для reel и должен быть JSON true или false")
+
     urls = [_media_url(base_url, path) for path in entry["media"]]
 
     for url in urls:
         if not _check_url(url):
             raise IGPublishError(f"Медиафайл недоступен: {url}")
 
-    entry_type = entry["type"]
     caption = entry.get("caption", "")
 
     if entry_type == "photo":
@@ -182,7 +186,8 @@ def _publish_entry(account, entry, base_url):
         cover_url = _media_url(base_url, cover_path) if cover_path else None
         return account.publish_reel(
             urls[0], caption, cover=cover_url, share_to_feed=entry.get("share_to_feed", True),
-            trial=entry.get("trial", False), graduation_strategy=entry.get("graduation_strategy", "MANUAL")
+            trial=entry.get("trial", False), graduation_strategy=entry.get("graduation_strategy", "MANUAL"),
+            is_ai_generated=is_ai_generated,
         )
     if entry_type == "story":
         return account.publish_story(urls[0], media_type=_guess_story_media_type(entry["media"][0]))

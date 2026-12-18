@@ -71,7 +71,9 @@ class Account:
         return self._publish(creation_id)
 
     def publish_reel(self, video_url, caption="", cover=None, share_to_feed=True,
-                      trial=False, graduation_strategy="MANUAL"):
+                      trial=False, graduation_strategy="MANUAL", *, is_ai_generated=False):
+        if not isinstance(is_ai_generated, bool):
+            raise IGPublishError("is_ai_generated для Reels должен быть true или false")
         params = {
             "media_type": "REELS",
             "video_url": video_url,
@@ -82,6 +84,8 @@ class Account:
             params["cover_url"] = cover
         if trial:
             params["trial_params"] = json.dumps({"graduation_strategy": graduation_strategy})
+        if is_ai_generated:
+            params["is_ai_generated"] = "true"
         creation_id = self._create_container(**params)
         self._wait_until_ready(creation_id)
         return self._publish(creation_id)
